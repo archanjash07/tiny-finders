@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { scenes } from './scenes';
-import { MAX_TRIES, judgeTap, nextIndex } from './logic';
+import { MAX_TRIES, judgeTap, targetFor } from './logic';
 
 export default function App() {
   const { width, height } = useWindowDimensions();
@@ -11,7 +11,8 @@ export default function App() {
   const [score, setScore] = useState(0);
   const done = useRef(false); // blocks extra taps after a round ends
 
-  const scene = scenes[index];
+  const scene = scenes[index % scenes.length];
+  const target = targetFor(index, scenes);
   const w = Math.min(width - 24, (height - 220) * scene.aspect);
   const h = w / scene.aspect;
 
@@ -20,7 +21,7 @@ export default function App() {
     setResult(outcome);
     if (outcome === 'won') setScore((s) => s + 1);
     setTimeout(() => {
-      setIndex((i) => nextIndex(i, scenes.length));
+      setIndex((i) => i + 1);
       setTries(MAX_TRIES);
       setResult(null);
       done.current = false;
@@ -29,9 +30,9 @@ export default function App() {
 
   function onTap(e) {
     if (done.current) return;
-    const x = e.nativeEvent.locationX / w;
-    const y = e.nativeEvent.locationY / h;
-    const next = judgeTap(tries, x, y, scene.target.box);
+    const x = (e.nativeEvent.locationX ?? e.nativeEvent.offsetX) / w;
+    const y = (e.nativeEvent.locationY ?? e.nativeEvent.offsetY) / h;
+    const next = judgeTap(tries, x, y, target.box);
     setTries(next.tries);
     if (next.result) finish(next.result);
   }
@@ -42,9 +43,9 @@ export default function App() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Find the {scene.target.name}!</Text>
+      <Text style={styles.title}>Find the {target.name}!</Text>
       <Text style={styles.info}>{'⭐'.repeat(tries)}   Score: {score}</Text>
-      <Pressable onPress={onTap} style={[styles.picture, { width: w, height: h }]}>
+      <Pressable onPress={onTap} style={[styles.picture, { width: w, height: h, backgroundColor: scene.color ?? '#c8955c' }]}>
         <View pointerEvents="none" style={{ width: w, height: h }}>
           {scene.image && <Image source={scene.image} style={{ width: w, height: h }} />}
           {scene.items?.map((item) => (
@@ -52,7 +53,7 @@ export default function App() {
               <Text style={{ fontSize: item.box[2] * w * 0.7 }}>{item.emoji}</Text>
             </View>
           ))}
-          {result && <View style={[place(scene.target.box), styles.outline, result === 'won' && { borderColor: '#1a9e4b' }]} />}
+          {result && <View style={[place(target.box), styles.outline, result === 'won' && { borderColor: '#1a9e4b' }]} />}
         </View>
       </Pressable>
       <Text style={styles.info}>

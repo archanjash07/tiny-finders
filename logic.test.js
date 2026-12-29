@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_TRIES, judgeTap, nextIndex } from './logic.js';
+import { MAX_TRIES, judgeTap, nextIndex, targetFor } from './logic.js';
 
 const box = [0.4, 0.4, 0.2, 0.2];
 const hit = (tries) => judgeTap(tries, 0.5, 0.5, box);
@@ -23,4 +23,8 @@ test('tap just outside the edge is forgiven, farther is not', () => {
 test('next picture follows, and the last wraps to the first', () => {
   assert.equal(nextIndex(0, 3), 1);
   assert.equal(nextIndex(2, 3), 0);
+});
+test('a different object is asked on each visit to a picture', () => {
+  const s = [{ targets: ['a', 'b'] }, { targets: ['c', 'd'] }];
+  assert.deepEqual([0, 1, 2, 3, 4].map((r) => targetFor(r, s)), ['a', 'c', 'b', 'd', 'a']);
 });
